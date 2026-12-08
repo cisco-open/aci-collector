@@ -38,7 +38,7 @@ interaction with the switches--all data is collected from the APIC, via the API.
 The following file can be referenced to see the class queries performed by this
 tool:
 
-<https://github.com/brightpuddle/aci-collector/blob/master/pkg/req/requests.go>
+<https://github.com/brightpuddle/aci-collector/blob/master/pkg/requests/requests.go>
 
 **Note** that this file is part of the CI/CD process for this tool, so is always
 up to date with the latest query data.

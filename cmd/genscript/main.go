@@ -23,7 +23,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/brightpuddle/aci-collector/pkg/req"
+	"github.com/brightpuddle/aci-collector/pkg/requests"
 )
 
 const ossHeader = `
@@ -51,10 +51,10 @@ const (
 
 func main() {
 	// Determine output path - should be at repo root
-	// When run via go generate from pkg/req, we need to go up two directories
+	// When run via go generate from pkg/requests, we need to go up two directories
 	scriptPath := "aci-collector.sh"
 	if _, err := os.Stat("../../go.mod"); err == nil {
-		// We're in a subdirectory (e.g., pkg/req), write to repo root
+		// We're in a subdirectory (e.g., pkg/requests), write to repo root
 		scriptPath = "../../aci-collector.sh"
 	}
 
@@ -84,7 +84,7 @@ func main() {
 	fmt.Fprintln(f, "# Fetch data from the API")
 
 	// Get requests
-	reqs, err := req.GetRequests()
+	reqs, err := requests.GetRequests()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error getting requests: %v\n", err)
 		os.Exit(1)
@@ -108,7 +108,7 @@ func main() {
 	// Write CLI commands (run locally on the APIC, no SSH needed)
 	fmt.Fprintln(f, "")
 	fmt.Fprintln(f, "# Collect CLI output")
-	for _, r := range req.CLIRequests {
+	for _, r := range requests.CLIRequests {
 		fmt.Fprintf(f, "%s > %s/%s\n", r.Command, tmpFolder, r.Filename)
 	}
 

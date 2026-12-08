@@ -12,17 +12,17 @@ Go-based collector querying Cisco ACI APIC controllers via REST API. Fetches con
 - `cmd/collector/main.go` - Entry point, batch orchestration
 - `pkg/aci/client.go` - HTTP client, auto token refresh (every 480s)
 - `pkg/cli/cli.go` - API fetching, retry logic, pagination for large datasets
-- `pkg/req/reqs.json` - Embedded YAML defining ~100 ACI classes to query
+- `pkg/requests/requests.go` - Go list of ~100 ACI classes to query (synced from aci-vetr; do not edit by hand)
 - `pkg/archive/archive.go` - Thread-safe zip writer via mutex locks
 
 ## Critical Patterns
 
 ### Request Configuration
-All API queries defined in [pkg/req/reqs.json](pkg/req/reqs.json). Embedded at compile time (`//go:embed`), parsed as YAML. Each entry:
-- `class`: ACI managed object class (e.g., `fvTenant`, `fvBD`)
-- `query`: Optional query params (filters, subtree includes)
+All API queries defined in [pkg/requests/requests.go](pkg/requests/requests.go). Synced from aci-vetr `pkg/requests/requests.go` by CI. Collector-only definitions (CLI requests, `GetRequests`) live in `pkg/requests/collector.go`. Each entry:
+- `Class`: ACI managed object class (e.g., `fvTenant`, `fvBD`)
+- `Query`: Optional query params (filters, subtree includes)
 
-**When modifying queries:** Update `reqs.json`, run `python make_script.py` to regenerate `vetr-collector.sh`.
+**When modifying queries:** Update `reqs.json`, run `go generate ./...` to regenerate `aci-collector.sh`.
 
 ### Concurrency & Batching
 Processes requests in parallel batches (default: 7 concurrent). See [cmd/collector/main.go#L63-L79](cmd/collector/main.go#L63-L79):

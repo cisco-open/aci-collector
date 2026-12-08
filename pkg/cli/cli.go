@@ -25,7 +25,7 @@ import (
 	"github.com/brightpuddle/aci-collector/pkg/aci"
 	"github.com/brightpuddle/aci-collector/pkg/archive"
 	"github.com/brightpuddle/aci-collector/pkg/config"
-	"github.com/brightpuddle/aci-collector/pkg/req"
+	"github.com/brightpuddle/aci-collector/pkg/requests"
 
 	"golang.org/x/sync/errgroup"
 
@@ -95,7 +95,7 @@ func fetchWithRetry(
 }
 
 // Fetch fetches data via API and writes it to the provided archive.
-func Fetch(client aci.Client, req req.Request, arc archive.Writer, cfg config.FabricConfig) error {
+func Fetch(client aci.Client, req requests.Request, arc archive.Writer, cfg config.FabricConfig) error {
 	path := "/api/class/" + req.Class
 	startTime := time.Now()
 
@@ -131,7 +131,7 @@ func Fetch(client aci.Client, req req.Request, arc archive.Writer, cfg config.Fa
 
 func paginate(
 	client aci.Client,
-	req req.Request,
+	req requests.Request,
 	arc archive.Writer,
 	cfg config.FabricConfig,
 	mods []func(*aci.Req),

@@ -1,9 +1,9 @@
 // Package classes exports the list of ACI object classes collected by aci-collector.
 // This is the canonical class list shared between the collector and analysis tools.
 //
-// To regenerate after modifying pkg/req/requests.go, run:
+// To regenerate after modifying pkg/requests/requests.go, run:
 //
-//	cd pkg/req && go generate
+//	cd pkg/requests && go generate
 
 // SPDX-License-Identifier: Apache-2.0
 
@@ -22,13 +22,13 @@
 // limitations under the License.
 package classes
 
-import "github.com/brightpuddle/aci-collector/pkg/req"
+import "github.com/brightpuddle/aci-collector/pkg/requests"
 
 // Classes is the list of all ACI object classes queried by the collector.
-// It is derived from pkg/req/requests.go and used by the analysis tool
+// It is derived from pkg/requests/requests.go and used by the analysis tool
 // to validate that all DB queries reference classes that are actually collected.
 var Classes = func() []string {
-	reqs, _ := req.GetRequests()
+	reqs, _ := requests.GetRequests()
 	classes := make([]string, 0, len(reqs))
 	for _, r := range reqs {
 		classes = append(classes, r.Class)

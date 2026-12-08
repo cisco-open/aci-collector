@@ -22,7 +22,7 @@ import (
 
 	"github.com/brightpuddle/aci-collector/pkg/aci"
 	"github.com/brightpuddle/aci-collector/pkg/config"
-	"github.com/brightpuddle/aci-collector/pkg/req"
+	"github.com/brightpuddle/aci-collector/pkg/requests"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/tidwall/gjson"
@@ -61,7 +61,7 @@ func TestFetch(t *testing.T) {
 	gock.InterceptClient(client.HTTPClient)
 
 	// Test request
-	req := req.Request{
+	req := requests.Request{
 		Class: "myClass",
 	}
 

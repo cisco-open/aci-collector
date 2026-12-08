@@ -26,7 +26,7 @@ import (
 	"github.com/brightpuddle/aci-collector/pkg/cli"
 	"github.com/brightpuddle/aci-collector/pkg/config"
 	"github.com/brightpuddle/aci-collector/pkg/log"
-	"github.com/brightpuddle/aci-collector/pkg/req"
+	"github.com/brightpuddle/aci-collector/pkg/requests"
 	apicssh "github.com/brightpuddle/aci-collector/pkg/ssh"
 
 	"github.com/rs/zerolog"
@@ -77,14 +77,14 @@ func runSingleFabric(cfg *config.Config) {
 	}
 
 	// Initiate requests
-	reqs, err := req.GetRequests()
+	reqs, err := requests.GetRequests()
 	if err != nil {
 		log.Fatal().Err(err).Msgf("Error reading requests.")
 	}
 
 	// Allow overriding in-built queries with a single class query
 	if fabric.GetClass() != "all" {
-		reqs = []req.Request{{
+		reqs = []requests.Request{{
 			Class: fabric.GetClass(),
 			Query: fabric.Query,
 		}}
@@ -171,14 +171,14 @@ func collectSingleFabric(fabric config.FabricConfig) error {
 	defer arc.Close()
 
 	// Initiate requests
-	reqs, err := req.GetRequests()
+	reqs, err := requests.GetRequests()
 	if err != nil {
 		return fmt.Errorf("error reading requests for %s: %w", fabricName, err)
 	}
 
 	// Allow overriding in-built queries with a single class query
 	if fabric.GetClass() != "all" {
-		reqs = []req.Request{{
+		reqs = []requests.Request{{
 			Class: fabric.GetClass(),
 			Query: fabric.Query,
 		}}
@@ -215,7 +215,7 @@ func collectSingleFabric(fabric config.FabricConfig) error {
 func collectFabric(
 	client aci.Client,
 	arc archive.Writer,
-	reqs []req.Request,
+	reqs []requests.Request,
 	cfg config.FabricConfig,
 ) error {
 	var logger log.Logger

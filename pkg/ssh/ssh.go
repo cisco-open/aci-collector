@@ -29,7 +29,7 @@ import (
 	"github.com/brightpuddle/aci-collector/pkg/archive"
 	"github.com/brightpuddle/aci-collector/pkg/config"
 	"github.com/brightpuddle/aci-collector/pkg/log"
-	"github.com/brightpuddle/aci-collector/pkg/req"
+	"github.com/brightpuddle/aci-collector/pkg/requests"
 )
 
 // parseHost extracts the hostname or IP from a URL string, stripping any
@@ -73,7 +73,7 @@ func CollectCLI(cfg config.FabricConfig, arc archive.Writer) error {
 	}
 	defer client.Close()
 
-	for _, r := range req.CLIRequests {
+	for _, r := range requests.CLIRequests {
 		if err := runCommand(client, r, arc, logger); err != nil {
 			logger.Warn().Err(err).Msgf("CLI command failed: %s", r.Command)
 		}
@@ -81,7 +81,7 @@ func CollectCLI(cfg config.FabricConfig, arc archive.Writer) error {
 	return nil
 }
 
-func runCommand(client *ssh.Client, r req.CLIRequest, arc archive.Writer, logger log.Logger) error {
+func runCommand(client *ssh.Client, r requests.CLIRequest, arc archive.Writer, logger log.Logger) error {
 	session, err := client.NewSession()
 	if err != nil {
 		return fmt.Errorf("create SSH session: %w", err)

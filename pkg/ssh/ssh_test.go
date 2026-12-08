@@ -19,7 +19,7 @@ package ssh
 import (
 	"testing"
 
-	"github.com/brightpuddle/aci-collector/pkg/req"
+	"github.com/brightpuddle/aci-collector/pkg/requests"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -50,7 +50,7 @@ func TestParseHost(t *testing.T) {
 func TestCLIRequestsValid(t *testing.T) {
 	a := assert.New(t)
 
-	for _, r := range req.CLIRequests {
+	for _, r := range requests.CLIRequests {
 		a.NotEmpty(r.Command, "CLIRequest.Command must not be empty")
 		a.NotEmpty(r.Filename, "CLIRequest.Filename must not be empty")
 		a.True(
