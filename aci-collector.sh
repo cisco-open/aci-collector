@@ -109,6 +109,7 @@ icurl -kG https://localhost/api/class/infraAccBndlGrp.json > /tmp/aci-collector/
 icurl -kG https://localhost/api/class/infraAccPortP.json > /tmp/aci-collector/infraAccPortP.json
 icurl -kG https://localhost/api/class/infraNodeP.json > /tmp/aci-collector/infraNodeP.json
 icurl -kG https://localhost/api/class/infraLeafS.json > /tmp/aci-collector/infraLeafS.json
+icurl -kG https://localhost/api/class/infraNodeBlk.json > /tmp/aci-collector/infraNodeBlk.json
 icurl -kG https://localhost/api/class/mcpIfPol.json > /tmp/aci-collector/mcpIfPol.json
 icurl -kG https://localhost/api/class/infraRsMcpIfPol.json > /tmp/aci-collector/infraRsMcpIfPol.json
 icurl -kG https://localhost/api/class/infraRsAccBaseGrp.json > /tmp/aci-collector/infraRsAccBaseGrp.json
