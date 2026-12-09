@@ -50,6 +50,9 @@ type Client struct {
 	Token string
 }
 
+// ErrDatasetTooBig indicates that APIC requires the request to be paginated.
+var ErrDatasetTooBig = errors.New("result dataset is too big")
+
 // NewClient creates a new ACI HTTP client.
 // Pass modifiers in to modify the behavior of the client, e.g.
 //
@@ -134,7 +137,7 @@ func (client *Client) Do(req Req) (Res, error) {
 	if httpRes.StatusCode == 400 {
 		errStr := res.Get("imdata.0.error.attributes.text").Str
 		if strings.Contains(errStr, "Unable to process the query, result dataset is too big") {
-			return Res{}, errors.New("result dataset is too big")
+			return Res{}, ErrDatasetTooBig
 		}
 	}
 

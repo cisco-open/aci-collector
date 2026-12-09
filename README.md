@@ -70,6 +70,8 @@ need to be marked as executable to run on the APIC, i.e.
 `chmod +x aci-collector.sh`. This is a more involved process and doesn't include
 the batching, throttling, and pagination capabilities of the binary collector,
 but can be used as an alternative collection mechanism if required.
+For large fabrics, use the binary collector: the shell script does not
+automatically paginate oversized responses or reliably report API errors.
 
 # Usage
 
@@ -225,6 +227,12 @@ The collector addresses this with pagination. Pagination allows querying large
 datasets in "pages," which are groups of that object, e.g. static path binding
 1-999, then 1000-1999, and so on. The actual byte size of a "page" of data will
 vary, as individual object sizes vary.
+
+For the binary collector, a failed or inconsistent page is reported as an
+incomplete collection and the affected class is not added from partially
+retrieved pages. API or archive errors result in a nonzero exit status; any
+output archive may contain only partial data and should not be treated as a
+complete collection. Resolve the reported error and collect again.
 
 Reasonable defaults are provided to handle this; however, they may not work for
 every scenario. The two options are `--page-size` and `--batch-size`.

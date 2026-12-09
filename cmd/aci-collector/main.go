@@ -17,9 +17,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/brightpuddle/aci-collector/pkg/aci"
 	"github.com/brightpuddle/aci-collector/pkg/archive"
@@ -53,33 +55,36 @@ func main() {
 	}
 
 	if len(cfg.Fabrics) > 1 {
-		runMultiFabric(cfg)
-		return
+		err = runMultiFabric(cfg)
+	} else {
+		err = runSingleFabric(cfg)
 	}
-
-	runSingleFabric(cfg)
+	if err != nil {
+		log.Error().Err(err).Msg("Collection incomplete")
+		os.Exit(1)
+	}
 }
 
-func runSingleFabric(cfg *config.Config) {
+func runSingleFabric(cfg *config.Config) error {
 	fabric := cfg.Fabrics[0].MergeWithGlobal(cfg.Global)
 
 	// Initialize ACI HTTP client
 	client, err := cli.GetClient(fabric)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Error initializing ACI client.")
+		return fmt.Errorf("error initializing ACI client: %w", err)
 	}
 
 	// Create results archive
 	outputFile := fabric.GetOutputFileName()
 	arc, err := archive.NewWriter(outputFile)
 	if err != nil {
-		log.Fatal().Err(err).Msgf("Error creating archive file: %s.", outputFile)
+		return fmt.Errorf("error creating archive file %s: %w", outputFile, err)
 	}
 
 	// Initiate requests
 	reqs, err := requests.GetRequests()
 	if err != nil {
-		log.Fatal().Err(err).Msgf("Error reading requests.")
+		return errors.Join(fmt.Errorf("error reading requests: %w", err), arc.Close())
 	}
 
 	// Allow overriding in-built queries with a single class query
@@ -104,12 +109,14 @@ func runSingleFabric(cfg *config.Config) {
 	})
 	collectErr := g.Wait()
 
-	arc.Close()
-	log.Info().Msg("====== Complete ======")
+	if err := arc.Close(); err != nil {
+		collectErr = errors.Join(collectErr, fmt.Errorf("error closing archive %s: %w", outputFile, err))
+	}
+	log.Info().Msg("====== Collection finished ======")
 
 	path, err := os.Getwd()
 	if err != nil {
-		log.Fatal().Err(err).Msg("cannot read current working directory")
+		return errors.Join(collectErr, fmt.Errorf("cannot read current working directory: %w", err))
 	}
 	outPath := filepath.Join(path, outputFile)
 
@@ -123,9 +130,10 @@ func runSingleFabric(cfg *config.Config) {
 	if !fabric.GetConfirm() {
 		pause("Press enter to exit.")
 	}
+	return collectErr
 }
 
-func runMultiFabric(cfg *config.Config) {
+func runMultiFabric(cfg *config.Config) error {
 	log.Info().Msgf("Loaded config with %d fabric(s)", len(cfg.Fabrics))
 
 	// Collect each fabric in parallel
@@ -139,15 +147,19 @@ func runMultiFabric(cfg *config.Config) {
 		})
 	}
 
-	if err := g.Wait(); err != nil {
-		log.Error().Err(err).Msg("Error collecting one or more fabrics")
+	collectErr := g.Wait()
+	if collectErr != nil {
+		log.Error().Err(collectErr).Msg("Error collecting one or more fabrics")
 	}
 
-	if err := createAggregateArchive(outputFiles); err != nil {
-		log.Error().Err(err).Msg("Failed to create aggregate archive")
+	aggregateErr := createAggregateArchive(outputFiles)
+	if aggregateErr != nil {
+		log.Error().Err(aggregateErr).Msg("Failed to create aggregate archive")
 	}
-
-	log.Info().Msg("Multi-fabric collection complete.")
+	if collectErr == nil && aggregateErr == nil {
+		log.Info().Msg("Multi-fabric collection complete.")
+	}
+	return errors.Join(collectErr, aggregateErr)
 }
 
 func collectSingleFabric(fabric config.FabricConfig) error {
@@ -168,12 +180,10 @@ func collectSingleFabric(fabric config.FabricConfig) error {
 	if err != nil {
 		return fmt.Errorf("error creating archive file %s: %w", outputFile, err)
 	}
-	defer arc.Close()
-
 	// Initiate requests
 	reqs, err := requests.GetRequests()
 	if err != nil {
-		return fmt.Errorf("error reading requests for %s: %w", fabricName, err)
+		return errors.Join(fmt.Errorf("error reading requests for %s: %w", fabricName, err), arc.Close())
 	}
 
 	// Allow overriding in-built queries with a single class query
@@ -197,18 +207,22 @@ func collectSingleFabric(fabric config.FabricConfig) error {
 		return nil
 	})
 	collectErr := cg.Wait()
+	if err := arc.Close(); err != nil {
+		collectErr = errors.Join(collectErr, fmt.Errorf("error closing archive %s: %w", outputFile, err))
+	}
 
 	path, err := os.Getwd()
 	if err != nil {
-		return fmt.Errorf("cannot read current working directory: %w", err)
+		return errors.Join(collectErr, fmt.Errorf("cannot read current working directory: %w", err))
 	}
 	outPath := filepath.Join(path, outputFile)
 
 	if collectErr != nil {
 		log.Warn().Err(collectErr).Msgf("Some data could not be fetched for %s", fabricName)
+		log.Info().Str("path", outPath).Msg("Partial collection written.")
+	} else {
+		log.Info().Str("path", outPath).Msg("Collection complete.")
 	}
-
-	log.Info().Str("path", outPath).Msg("Collection complete.")
 	return collectErr
 }
 
@@ -226,26 +240,32 @@ func collectFabric(
 	}
 
 	batch := 1
-	var firstErr error
-	for i := 0; i < len(reqs); i += cfg.GetBatchSize() {
-		var g errgroup.Group
+	var collectionErr error
+	var errMu sync.Mutex
+	batchSize := cfg.GetBatchSize()
+	if batchSize <= 0 {
+		return fmt.Errorf("batch size must be positive")
+	}
+	for i := 0; i < len(reqs); i += batchSize {
+		var wg sync.WaitGroup
 		logger.Info().Msgf("Fetching request batch %d", batch)
-		for j := i; j < i+cfg.GetBatchSize() && j < len(reqs); j++ {
+		for j := i; j < i+batchSize && j < len(reqs); j++ {
 			req := reqs[j]
-			g.Go(func() error {
-				return cli.Fetch(client, req, arc, cfg)
-			})
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if err := cli.Fetch(client, req, arc, cfg); err != nil {
+					logger.Error().Err(err).Str("class", req.Class).Msg("Error fetching data.")
+					errMu.Lock()
+					collectionErr = errors.Join(collectionErr, err)
+					errMu.Unlock()
+				}
+			}()
 		}
-		err := g.Wait()
-		if err != nil {
-			logger.Error().Err(err).Msg("Error fetching data.")
-			if firstErr == nil {
-				firstErr = err
-			}
-		}
+		wg.Wait()
 		batch++
 	}
-	return firstErr
+	return collectionErr
 }
 
 func anyVerbose(cfg *config.Config) bool {
@@ -260,13 +280,17 @@ func anyVerbose(cfg *config.Config) bool {
 	return false
 }
 
-func createAggregateArchive(files []string) error {
+func createAggregateArchive(files []string) (resultErr error) {
 	const aggregateZip = "aci-collection.zip"
 	arc, err := archive.NewWriter(aggregateZip)
 	if err != nil {
 		return err
 	}
-	defer arc.Close()
+	defer func() {
+		if err := arc.Close(); err != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("failed to close aggregate archive: %w", err))
+		}
+	}()
 
 	seen := make(map[string]bool)
 	for _, file := range files {
@@ -280,6 +304,7 @@ func createAggregateArchive(files []string) error {
 		seen[name] = true
 		if _, err := os.Stat(file); err != nil {
 			log.Warn().Err(err).Msgf("Skipping missing archive: %s", file)
+			resultErr = errors.Join(resultErr, fmt.Errorf("missing archive %s: %w", file, err))
 			continue
 		}
 		content, err := os.ReadFile(file)
@@ -290,5 +315,5 @@ func createAggregateArchive(files []string) error {
 			return fmt.Errorf("failed to add %s to aggregate archive: %w", file, err)
 		}
 	}
-	return nil
+	return resultErr
 }

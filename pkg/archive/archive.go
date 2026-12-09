@@ -18,6 +18,7 @@ package archive
 
 import (
 	"archive/zip"
+	"errors"
 	"os"
 	"sync"
 )
@@ -51,11 +52,7 @@ func NewWriter(name string) (Writer, error) {
 
 // Close closes the zip writer and file
 func (a FileWriter) Close() error {
-	err := a.zw.Close()
-	if err != nil {
-		return err
-	}
-	return a.file.Close()
+	return errors.Join(a.zw.Close(), a.file.Close())
 }
 
 // Add adds a file and content to the zip archive
@@ -64,7 +61,7 @@ func (a FileWriter) Add(name string, content []byte) error {
 	defer zipMux.Unlock()
 	f, err := a.zw.Create(name)
 	if err != nil {
-		return nil
+		return err
 	}
 	_, err = f.Write(content)
 	return err

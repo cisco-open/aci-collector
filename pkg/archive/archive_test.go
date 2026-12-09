@@ -16,12 +16,26 @@
 
 package archive
 
-// import (
-// 	"testing"
+import (
+	"archive/zip"
+	"errors"
+	"fmt"
+	"testing"
 
-// 	"github.com/stretchr/testify/assert"
-// )
+	"github.com/stretchr/testify/require"
+)
 
-// func TestAdd(t *testing.T) {
-// 	a := assert.New(t)
-// }
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) {
+	return 0, errors.New("write failed")
+}
+
+func TestAddReturnsZipError(t *testing.T) {
+	writer := FileWriter{zw: zip.NewWriter(failingWriter{})}
+	var err error
+	for i := 0; i < 1000 && err == nil; i++ {
+		err = writer.Add(fmt.Sprintf("data-%d.json", i), nil)
+	}
+	require.ErrorContains(t, err, "write failed")
+}
