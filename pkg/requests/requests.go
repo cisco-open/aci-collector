@@ -105,6 +105,7 @@ var Requests = []Request{
 	{Class: "fabricRsSpNodePGrp"},
 	{Class: "configRsRemotePath"},
 	{Class: "configRsExportScheduler"},
+	{Class: "configJob"},
 	{Class: "fvcapRule"},
 	{
 		Class: "fvCEp",
@@ -155,7 +156,7 @@ var Requests = []Request{
 	{Class: "eqptSysC"},
 	{Class: "cdpAdjEp"},
 	{Class: "lldpAdjEp"},
-	{Class: "infraHIfPol"},
+	{Class: "fabricHIfPol"},
 	{Class: "mgmtStaticRoute"},
 	{Class: "qosInstPol"},
 	{Class: "licenseEntitlement"},

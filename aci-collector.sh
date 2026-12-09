@@ -94,6 +94,7 @@ icurl -kG https://localhost/api/class/fabricNodeControl.json > /tmp/aci-collecto
 icurl -kG https://localhost/api/class/fabricRsSpNodePGrp.json > /tmp/aci-collector/fabricRsSpNodePGrp.json
 icurl -kG https://localhost/api/class/configRsRemotePath.json > /tmp/aci-collector/configRsRemotePath.json
 icurl -kG https://localhost/api/class/configRsExportScheduler.json > /tmp/aci-collector/configRsExportScheduler.json
+icurl -kG https://localhost/api/class/configJob.json > /tmp/aci-collector/configJob.json
 icurl -kG https://localhost/api/class/fvcapRule.json > /tmp/aci-collector/fvcapRule.json
 icurl -kG https://localhost/api/class/fvCEp.json -d 'rsp-subtree-include=count' > /tmp/aci-collector/fvCEp.json
 icurl -kG https://localhost/api/class/vzFilter.json > /tmp/aci-collector/vzFilter.json
@@ -134,7 +135,7 @@ icurl -kG https://localhost/api/class/eqptLC.json > /tmp/aci-collector/eqptLC.js
 icurl -kG https://localhost/api/class/eqptSysC.json > /tmp/aci-collector/eqptSysC.json
 icurl -kG https://localhost/api/class/cdpAdjEp.json > /tmp/aci-collector/cdpAdjEp.json
 icurl -kG https://localhost/api/class/lldpAdjEp.json > /tmp/aci-collector/lldpAdjEp.json
-icurl -kG https://localhost/api/class/infraHIfPol.json > /tmp/aci-collector/infraHIfPol.json
+icurl -kG https://localhost/api/class/fabricHIfPol.json > /tmp/aci-collector/fabricHIfPol.json
 icurl -kG https://localhost/api/class/mgmtStaticRoute.json > /tmp/aci-collector/mgmtStaticRoute.json
 icurl -kG https://localhost/api/class/qosInstPol.json > /tmp/aci-collector/qosInstPol.json
 icurl -kG https://localhost/api/class/licenseEntitlement.json > /tmp/aci-collector/licenseEntitlement.json
